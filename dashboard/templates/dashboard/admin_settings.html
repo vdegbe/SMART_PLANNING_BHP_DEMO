@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paramètres - SMART PLANNING BHP</title>
+    <style>
+        :root { --blue:#1769aa; --ink:#263445; --muted:#667789; --line:#e5ebf1; --bg:#f4f6f9; }
+        * { box-sizing:border-box; }
+        body { margin:0; padding:28px; background:var(--bg); color:var(--ink); font-family:Arial,sans-serif; }
+        .container { max-width:1200px; margin:auto; }
+        .top { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
+        h1 { margin:0 0 8px; font-size:29px; }
+        .subtitle { margin:0; color:var(--muted); }
+        .btn { display:inline-block; padding:11px 16px; border-radius:7px; color:white; background:var(--blue); text-decoration:none; font-weight:600; }
+        .btn.secondary { background:#526579; }
+        .intro { background:#eaf2fb; border:1px solid #d5e5f6; padding:16px 18px; border-radius:10px; margin-bottom:22px; line-height:1.5; }
+        .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+        .card { background:white; border:1px solid var(--line); border-radius:12px; padding:21px; box-shadow:0 2px 8px #00000008; }
+        .card-head { display:flex; align-items:center; gap:13px; margin-bottom:14px; }
+        .symbol { width:43px; height:43px; display:grid; place-items:center; border-radius:10px; background:#eaf2fb; color:var(--blue); font-size:21px; flex-shrink:0; }
+        h2 { font-size:19px; margin:0 0 5px; }
+        .desc { margin:0; color:var(--muted); font-size:13px; }
+        ul { margin:12px 0 0; padding-left:20px; line-height:1.9; }
+        li { padding-left:2px; }
+        .tag { display:inline-block; margin-top:15px; padding:5px 9px; border-radius:20px; background:#f0f3f7; color:#536477; font-size:12px; font-weight:600; }
+        .wide { grid-column:1 / -1; }
+        .wide .details { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 20px; }
+        .foot { color:var(--muted); font-size:12px; margin-top:20px; }
+        @media(max-width:760px) { body{padding:16px;} .grid{grid-template-columns:1fr;} .wide{grid-column:auto;} .wide .details{grid-template-columns:1fr;} h1{font-size:24px;} }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="top">
+        <div>
+            <h1>Paramètres</h1>
+            <p class="subtitle">Configuration et administration de SMART PLANNING BHP</p>
+        </div>
+        <a class="btn secondary" href="{% url 'home' %}">← Retour au tableau de bord</a>
+    </header>
+
+    <div class="intro">
+        Cet espace regroupe les réglages de l'application. Les rubriques sont présentées dès maintenant ; leurs fonctions seront activées progressivement après validation et tests. Les réglages ne modifient pas encore les plannings ni les données importées.
+    </div>
+
+    <main class="grid">
+        <section class="card" id="comptes-droits">
+            <div class="card-head"><div class="symbol">♙</div><div><h2>Comptes &amp; droits</h2><p class="desc">Utilisateurs, rôles et autorisations</p></div></div>
+            <ul>
+                <li>Comptes administrateurs</li>
+                <li>Comptes des planificatrices</li>
+                <li>Rôles et permissions</li>
+                <li>Activation et désactivation des comptes</li>
+                <li>Remplacement entre planificatrices</li>
+                <li>Historique des connexions et actions</li>
+            </ul>
+            <span class="tag">À configurer</span>
+        </section>
+
+        <section class="card" id="actifs-actions">
+            <div class="card-head"><div class="symbol">▤</div><div><h2>Actifs &amp; actions</h2><p class="desc">Règles de traitement des interventions</p></div></div>
+            <ul>
+                <li>Types et statuts des interventions</li>
+                <li>Gestion des passages (1, 2 ou 3)</li>
+                <li>Durées et priorités des interventions</li>
+                <li>Délais entre plusieurs passages</li>
+                <li>BI bloquées, suspendues ou impossibles</li>
+                <li>Historique des modifications</li>
+            </ul>
+            <span class="tag">À configurer</span>
+        </section>
+
+        <section class="card" id="donnees-referentielles">
+            <div class="card-head"><div class="symbol">▦</div><div><h2>Données référentielles</h2><p class="desc">Référentiels géographiques et techniques</p></div></div>
+            <ul>
+                <li>Départements et communes</li>
+                <li>Secteurs géographiques (77 Nord, 77 Sud…)</li>
+                <li>Zones de responsabilité des planificatrices</li>
+                <li>Techniciens et compétences</li>
+                <li>Motifs d'indisponibilité</li>
+                <li>Jours fériés et jours non travaillés</li>
+            </ul>
+            <span class="tag">À configurer</span>
+        </section>
+
+        <section class="card" id="import-export">
+            <div class="card-head"><div class="symbol">⇅</div><div><h2>Import &amp; Export</h2><p class="desc">Échanges de données avec TWIMM</p></div></div>
+            <ul>
+                <li>Import Excel et CSV</li>
+                <li>Prévisualisation et contrôle avant import</li>
+                <li>Détection des doublons et mises à jour</li>
+                <li>Rapports d'erreurs et historique des imports</li>
+                <li>Export des plannings Excel et PDF</li>
+                <li>Export par secteur ou planificatrice</li>
+            </ul>
+            <span class="tag">À configurer</span>
+        </section>
+
+        <section class="card wide" id="moteur-planification">
+            <div class="card-head"><div class="symbol">⌖</div><div><h2>Moteur de planification</h2><p class="desc">Paramètres spécifiques à l'optimisation des tournées SMART PLANNING BHP</p></div></div>
+            <div class="details">
+                <ul>
+                    <li>Horaires : 8h30–17h30</li>
+                    <li>Pause déjeuner</li>
+                    <li>Nombre de BI par jour</li>
+                </ul>
+                <ul>
+                    <li>Priorité aux BI anciennes</li>
+                    <li>Compétences requises</li>
+                    <li>Jours travaillés et samedis</li>
+                </ul>
+                <ul>
+                    <li>Optimisation géographique</li>
+                    <li>Dates alternatives proposées</li>
+                    <li>Validation humaine obligatoire</li>
+                </ul>
+            </div>
+            <span class="tag">À configurer</span>
+        </section>
+    </main>
+    <p class="foot">SMART PLANNING BHP · Les paramètres seront activés progressivement. Toute modification sensible devra être testée avant son application aux plannings réels.</p>
+</div>
+</body>
+</html>

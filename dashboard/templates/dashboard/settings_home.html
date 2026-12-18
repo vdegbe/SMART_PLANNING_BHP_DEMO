@@ -1,0 +1,25 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paramètres - SMART PLANNING BHP</title><style>
+:root{--blue:#1769aa;--ink:#263445;--muted:#667789;--line:#e5ebf1;--bg:#f4f6f9}
+*{box-sizing:border-box}body{margin:0;padding:26px;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+.wrap{max-width:1250px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0 0 7px}h2{font-size:19px;margin:0 0 12px}p{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:20px;margin:16px 0;box-shadow:0 2px 8px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.tile{display:block;color:inherit;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:11px;padding:20px}
+.tile:hover{border-color:var(--blue)}.tile h2{color:var(--blue)}
+.btn,button{display:inline-block;border:0;border-radius:6px;padding:10px 14px;background:var(--blue);color:#fff;text-decoration:none;cursor:pointer;font-size:14px}
+.secondary{background:#526579}.danger{background:#b33d3d}.muted{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f0f3f7}
+input,select,textarea{max-width:100%;padding:9px;border:1px solid #cbd5df;border-radius:5px;font:inherit}
+label{font-weight:600}form p{margin:10px 0;color:var(--ink)}form ul.errorlist{color:#b33d3d}
+.messages{padding:10px 14px;border-radius:7px;background:#e6f5eb;color:#176b38;margin:10px 0}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+@media(max-width:650px){body{padding:13px}.card{padding:14px}table{font-size:13px}}
+</style></head><body><div class="wrap"><header class="top"><div><h1>Paramètres</h1><p>Administration de SMART PLANNING BHP</p></div><a class="btn secondary" href="{% url 'admin_parametres' %}">← Paramètres</a></header>{% if messages %}{% for message in messages %}<div class="messages">{{ message }}</div>{% endfor %}{% endif %}<div class="grid">
+<a class="tile" href="{% url 'settings_accounts' %}"><h2>♙ Comptes & droits</h2><p>Créer des comptes, activer/désactiver les accès et gérer les remplacements.</p><strong>{{ users_count }} comptes</strong></a>
+<a class="tile" href="{% url 'settings_rules' %}"><h2>▤ Actifs & actions</h2><p>Définir les types d'intervention, durées, priorités et passages.</p><strong>{{ rules_count }} règles</strong></a>
+<a class="tile" href="{% url 'settings_references' %}"><h2>▦ Données référentielles</h2><p>Départements, communes, secteurs, compétences, motifs et jours non travaillés.</p><strong>{{ departments_count }} départements · {{ sectors_count }} secteurs · {{ communes_count }} communes</strong></a>
+<a class="tile" href="{% url 'settings_import_export' %}"><h2>⇅ Import & Export</h2><p>Accéder aux imports TWIMM, à l'historique et aux exports de données.</p><strong>{{ imports_count }} imports · {{ technicians_count }} techniciens</strong></a>
+<a class="tile" href="{% url 'settings_engine' %}"><h2>⌖ Moteur de planification</h2><p>Configurer les horaires, la pause, les jours travaillés et les limites quotidiennes.</p><strong>Règles de planification</strong></a>
+</div>
+<div class="card"><h2>À propos des paramètres</h2><p>Les réglages du moteur sont appliqués aux nouvelles propositions générées après leur enregistrement. Les passages déjà créés ne sont pas recalculés automatiquement. Les données originales importées depuis TWIMM restent inchangées.</p></div></div></body></html>

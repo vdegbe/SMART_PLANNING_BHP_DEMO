@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interventions BI - SMART PLANNING BHP</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #172033;
+        }
+
+        .container { max-width: 1800px; margin: auto; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        h1 { margin: 0 0 8px; font-size: 26px; }
+        .subtitle { color: #687386; margin: 0; }
+
+        a {
+            color: #2457c5;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .summary {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #1720330d;
+        }
+
+        .summary strong {
+            font-size: 25px;
+            color: #2457c5;
+        }
+
+        .filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: white;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            padding: 10px 12px;
+            border: 1px solid #d8deea;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+        input { flex: 1; min-width: 220px; }
+
+        button {
+            background: #2457c5;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .reset { padding: 11px; }
+
+        .messages {
+            margin-bottom: 15px;
+        }
+
+        .message {
+            background: #e5f7eb;
+            color: #176b36;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .message.error {
+            background: #ffe8e8;
+            color: #a32121;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 2px 8px #1720330d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1550px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f7f8fb;
+            color: #566176;
+            white-space: nowrap;
+        }
+
+        tr:hover td { background: #fafbfe; }
+
+        .tag {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-bottom: 4px;
+        }
+
+        .vacant {
+            background: #fff0d6;
+            color: #9a5a00;
+        }
+
+        .non-vacant {
+            background: #e8efff;
+            color: #2457c5;
+        }
+
+        .status-form {
+            min-width: 210px;
+        }
+
+        .status-form select {
+            width: 100%;
+            margin-bottom: 7px;
+            background: white;
+        }
+
+        .save-button {
+            width: 100%;
+            background: #16834a;
+        }
+
+        .save-button:hover {
+            background: #106b3b;
+        }
+
+        .empty {
+            padding: 30px;
+            text-align: center;
+            color: #687386;
+        }
+
+        @media (max-width: 650px) {
+            body { padding: 15px; }
+            h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <div class="topbar">
+        <div>
+            <h1>Interventions BI</h1>
+            <p class="subtitle">
+                Gestion et consultation des bons d'intervention Twimm
+            </p>
+        </div>
+
+        <a href="/">← Retour au tableau de bord</a>
+    </div>
+
+    <div class="summary">
+        <div>Nombre de BI correspondant aux filtres</div>
+        <strong>{{ total }}</strong>
+    </div>
+
+    <!-- MESSAGES DE CONFIRMATION -->
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="message {% if message.tags == 'error' %}error{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- RECHERCHE ET FILTRES -->
+    <form method="get" class="filters">
+
+        <input
+            type="text"
+            name="q"
+            placeholder="Rechercher un numéro, client, adresse, ville..."
+            value="{{ recherche }}"
+        >
+
+        <select name="classification">
+            <option value="">Toutes les classifications</option>
+
+            <option value="VACANT"
+                {% if classification_selectionnee == "VACANT" %}selected{% endif %}>
+                Vacant
+            </option>
+
+            <option value="NON VACANT"
+                {% if classification_selectionnee == "NON VACANT" %}selected{% endif %}>
+                Non vacant
+            </option>
+        </select>
+
+        <select name="statut">
+            <option value="">Tous les statuts Twimm</option>
+
+            {% for statut_item in statuts_disponibles %}
+                <option value="{{ statut_item }}"
+                    {% if statut_selectionne == statut_item %}selected{% endif %}>
+                    {{ statut_item }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Rechercher</button>
+
+        <a class="reset" href="{% url 'liste_interventions' %}">
+            Réinitialiser
+        </a>
+    </form>
+
+    <!-- TABLEAU DES BI -->
+    <div class="table-container">
+
+        {% if interventions %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>N° BI</th>
+                    <th>Date de création</th>
+                    <th>Type d'intervention</th>
+                    <th>Client</th>
+                    <th>Adresse</th>
+                    <th>Code postal</th>
+                    <th>Ville</th>
+                    <th>Téléphone gardien</th>
+                    <th>Téléphone locataire</th>
+                    <th>Durée</th>
+                    <th>Statut Twimm</th>
+                    <th>Classification</th>
+                    <th>Anomalies</th>
+                    <th>Statut SMART PLANNING</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for bi in interventions %}
+
+                <tr>
+                    <td><strong>{{ bi.numero_twimm }}</strong></td>
+
+                    <td>{{ bi.date_creation|default:"—" }}</td>
+
+                    <td>{{ bi.type_intervention|default:"—" }}</td>
+
+                    <td>{{ bi.client|default:"—" }}</td>
+
+                    <td>{{ bi.adresse|default:"—" }}</td>
+
+                    <td>{{ bi.code_postal|default:"—" }}</td>
+
+                    <td>{{ bi.ville|default:"—" }}</td>
+
+                    <td>
+                        {% if bi.telephone_gardien %}
+                            {{ bi.telephone_gardien }}
+                        {% else %}
+                            <span class="tag vacant">Manquant</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if bi.telephone_locataire %}
+                            {{ bi.telephone_locataire }}
+                        {% else %}
+                            <span class="tag vacant">Manquant</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ bi.duree_prevue|default:"—" }}</td>
+
+                    <td>{{ bi.statut_twimm|default:"—" }}</td>
+
+                    <td>
+                        {% if bi.classification == "VACANT" %}
+                            <span class="tag vacant">VACANT</span>
+                        {% else %}
+                            <span class="tag non-vacant">NON VACANT</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- ANOMALIES -->
+                    <td>
+                        {% if not bi.telephone_gardien %}
+                            <span class="tag vacant">Gardien manquant</span><br>
+                        {% endif %}
+
+                        {% if not bi.telephone_locataire %}
+                            <span class="tag vacant">Locataire manquant</span><br>
+                        {% endif %}
+
+                        {% if not bi.adresse %}
+                            <span class="tag vacant">Adresse manquante</span><br>
+                        {% endif %}
+
+                        {% if bi.duree_prevue == "00:00:00" or bi.duree_prevue == "0:00:00" %}
+                            <span class="tag vacant">Durée nulle</span>
+                        {% endif %}
+
+                        {% if bi.telephone_gardien and bi.telephone_locataire and bi.adresse and bi.duree_prevue != "00:00:00" and bi.duree_prevue != "0:00:00" %}
+                            <span class="tag non-vacant">Aucune anomalie</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- MODIFICATION DU STATUT INTERNE -->
+                    <td>
+                        <form
+                            method="post"
+                            action="{% url 'modifier_statut' bi.pk %}"
+                            class="status-form"
+                        >
+                            {% csrf_token %}
+
+                            <select name="statut_interne">
+                                {% for code, libelle in bi.STATUTS_INTERNES %}
+                                    <option
+                                        value="{{ code }}"
+                                        {% if bi.statut_interne == code %}selected{% endif %}
+                                    >
+                                        {{ libelle }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit" class="save-button">
+                                Enregistrer
+                            </button>
+                        </form>
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+        {% else %}
+
+            <div class="empty">
+                Aucun BI ne correspond à votre recherche.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+</body>
+</html>

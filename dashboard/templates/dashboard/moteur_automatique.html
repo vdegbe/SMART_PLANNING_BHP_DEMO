@@ -1,0 +1,19 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moteur automatique - SMART PLANNING BHP</title>
+<link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+<style>
+body{background:#f4f6fa;font-family:Arial,sans-serif;color:#1f2937}.wrap{max-width:1100px;margin:32px auto;padding:20px}.panel{background:#fff;border-radius:12px;padding:24px;margin:18px 0;box-shadow:0 3px 14px #1f293710}.btn{display:inline-block;background:#173b5e;color:white;padding:11px 16px;border:0;border-radius:7px;text-decoration:none;cursor:pointer}.fields{display:flex;gap:16px;flex-wrap:wrap}.fields label{display:block;font-weight:600;margin-bottom:6px}.fields input{padding:10px;border:1px solid #cbd5e1;border-radius:6px}.note{background:#fff7ed;border-left:4px solid #f59e0b;padding:12px}.ok{color:#166534}.ko{color:#b45309}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e5e7eb}small{color:#64748b}
+</style></head>
+<body><main class="wrap">
+<h1>Moteur de préplanification automatique</h1>
+<p>Le moteur répartit les BI éligibles sur les techniciens disponibles et crée des propositions à contrôler.</p>
+<div class="panel"><h2>Avant de lancer</h2><div class="note"><strong>Important :</strong> les créneaux générés sont des propositions internes. Aucune confirmation locataire ni action dans TWIMM n'est envoyée. Les distances routières réelles ne sont pas calculées dans cette version.</div>
+<p><strong>{{ total_bi }}</strong> BI à planifier · <strong>{{ total_techniciens }}</strong> technicien(s) actif(s) dans le périmètre autorisé.</p>
+<form method="post">{% csrf_token %}<div class="fields"><div><label for="date_debut">Date de début</label><input id="date_debut" type="date" name="date_debut" value="{{ date_du_jour }}" required></div><div><label for="horizon">Période (jours calendaires, max. 60)</label><input id="horizon" type="number" name="horizon" min="1" max="60" value="20" required></div></div><p><button class="btn" type="submit">Générer les propositions</button></p></form></div>
+{% if resultats %}<div class="panel"><h2>Résultat de la génération</h2><p class="ok"><strong>{{ resultats.created|length }}</strong> proposition(s) créée(s).</p>{% if resultats.created %}<table><thead><tr><th>BI</th><th>Technicien</th><th>Date</th><th>Horaire</th><th>Statut</th></tr></thead><tbody>{% for p in resultats.created %}<tr><td>{{ p.intervention.numero_twimm }}</td><td>{{ p.technicien.nom }}</td><td>{{ p.date_prevue|date:'d/m/Y' }}</td><td>{{ p.heure_debut|time:'H:i' }} – {{ p.heure_fin|time:'H:i' }}</td><td>À valider</td></tr>{% endfor %}</tbody></table>{% endif %}<h3>BI non planifiées automatiquement ({{ resultats.skipped|length }})</h3>{% if resultats.skipped %}<table><thead><tr><th>BI</th><th>Motif</th></tr></thead><tbody>{% for bi, motif in resultats.skipped %}<tr><td>{% if bi %}{{ bi.numero_twimm }}{% else %}—{% endif %}</td><td>{{ motif }}</td></tr>{% endfor %}</tbody></table>{% else %}<p>Aucun BI écarté.</p>{% endif %}</div>{% endif %}
+<p><a class="btn" href="{% url 'planning' %}">Consulter le planning</a> <a href="{% url 'home' %}">Retour au tableau de bord</a></p>
+</main></body></html>

@@ -1,0 +1,193 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporter un passage - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <style>
+        .form-container {
+            max-width: 850px;
+            margin: 35px auto;
+            padding: 30px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            font-weight: bold;
+            color: #344054;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .btn-primary {
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            background: #263b80;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 7px;
+            background: #eef2f6;
+            color: #344054;
+            text-decoration: none;
+        }
+        .errorlist, .form-errors { color: #b42318; }
+        .notice {
+            padding: 15px;
+            margin-bottom: 20px;
+            background: #fff7df;
+            border-radius: 7px;
+            color: #805b00;
+        }
+        .passage-info {
+            padding: 18px;
+            margin: 20px 0;
+            background: #f3f5f9;
+            border-radius: 8px;
+        }
+        .passage-info p { margin: 7px 0; }
+        .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        @media(max-width: 650px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-container { margin: 15px; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}" class="active">Planning</a>
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import Twimm</a>
+            <a href="#">Planificatrices</a>
+            <a href="{% url 'liste_techniciens' %}">Techniciens</a>
+            <a href="#">Secteurs et zones</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="form-container">
+            <a href="{% url 'planning' %}" class="back-link">
+                ← Retour au planning
+            </a>
+
+            <h1>Reporter un passage</h1>
+            <p>Préparer une nouvelle proposition pour cette intervention.</p>
+
+            <div class="passage-info">
+                <h3>Passage initial</h3>
+                <p><strong>BI :</strong> {{ passage.intervention.numero_twimm }}</p>
+                <p><strong>Technicien :</strong> {{ passage.technicien.nom }}</p>
+                <p><strong>Date :</strong> {{ passage.date_prevue|date:"d/m/Y" }}</p>
+                <p><strong>Horaire :</strong> {{ passage.heure_debut|time:"H:i" }} – {{ passage.heure_fin|time:"H:i" }}</p>
+                <p><strong>Statut actuel :</strong> {{ passage.get_statut_display }}</p>
+            </div>
+
+            <div class="notice">
+                Le passage initial sera conservé dans l'historique avec le statut REPORTÉ.
+                Un nouveau passage sera créé avec le statut PROPOSÉ.
+                Le rendez-vous du locataire ne sera pas confirmé automatiquement.
+            </div>
+
+            <section class="passage-info">
+                <h3>Suggestions automatiques de nouvelle tournée</h3>
+                <p>Le moteur compare les possibilités au début, entre deux BI et en fin de tournée. Il tient compte des secteurs, des horaires et, lorsque les adresses sont reconnues, des temps de déplacement routiers. Ces suggestions ne modifient rien tant que vous ne les choisissez pas et ne les validez pas.</p>
+                {% if suggestions %}
+                    {% for suggestion in suggestions %}
+                        <div style="padding:12px 0;border-top:1px solid #d0d5dd;">
+                            <strong>{{ suggestion.technicien.nom }}</strong>
+                            — {{ suggestion.date|date:"d/m/Y" }}
+                            — {{ suggestion.heure_debut|time:"H:i" }} à {{ suggestion.heure_fin|time:"H:i" }}
+                            <small>({{ suggestion.nb_passages }} BI déjà prévues · {{ suggestion.position_tournee }} de tournée{% if suggestion.meme_technicien %} · technicien initial{% endif %})<br><small>{{ suggestion.classement_detail }}{% if suggestion.trajet_verifie %} · {{ suggestion.temps_deplacement_minutes }} min de déplacement · {{ suggestion.distance_deplacement_km }} km{% endif %}</small></small>
+                            <a class="btn-secondary" href="?technicien={{ suggestion.technicien.id }}&amp;date_prevue={{ suggestion.date|date:'Y-m-d' }}&amp;heure_debut={{ suggestion.heure_debut|time:'H:i' }}">Utiliser cette suggestion</a>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>Aucune suggestion automatique trouvée dans les 20 prochains jours ouvrés compatibles. Vous pouvez toujours choisir manuellement une date et un technicien ci-dessous.</p>
+                {% endif %}
+                <small>Les temps de trajet sont calculés avec OpenRouteService lorsqu'un géocodage fiable est disponible. Les propositions dont le trajet n'a pas pu être vérifié sont signalées comme telles et classées après les propositions vérifiées.</small>
+            </section>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    {{ form.technicien.label_tag }}
+                    {{ form.technicien }}
+                    {{ form.technicien.errors }}
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        {{ form.date_prevue.label_tag }}
+                        {{ form.date_prevue }}
+                        {{ form.date_prevue.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form.heure_debut.label_tag }}
+                        {{ form.heure_debut }}
+                        {{ form.heure_debut.errors }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    {{ form.commentaire.label_tag }}
+                    {{ form.commentaire }}
+                    {{ form.commentaire.errors }}
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn-primary">
+                        Créer la nouvelle proposition
+                    </button>
+                    <a href="{% url 'planning' %}" class="btn-secondary">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

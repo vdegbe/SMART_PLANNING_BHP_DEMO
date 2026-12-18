@@ -1,0 +1,554 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning hebdomadaire - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <style>
+        .planning-container { padding: 24px; overflow-x: auto; }
+        .planning-header {
+            display:flex; justify-content:space-between;
+            align-items:center; gap:15px; flex-wrap:wrap;
+            margin:20px 0;
+        }
+        .week-navigation { display:flex; gap:10px; }
+        .week-navigation a, .filter-button {
+            padding:10px 15px; background:#eef2ff;
+            color:#263b80; border-radius:7px;
+            text-decoration:none; font-weight:bold;
+            border:0; cursor:pointer;
+        }
+        .filters {
+            display:flex; align-items:end; flex-wrap:wrap;
+            gap:15px; padding:18px; margin:20px 0;
+            background:#fff; border:1px solid #e5e7eb;
+            border-radius:10px;
+        }
+        .filter-group { display:flex; flex-direction:column; gap:7px; }
+        .filter-group label { font-size:13px; font-weight:bold; color:#344054; }
+        .filter-group select {
+            min-width:190px; padding:10px;
+            border:1px solid #d0d5dd; border-radius:7px;
+            background:white;
+        }
+        .filter-button { background:#263b80; color:white; }
+        .reset-link { color:#64748b; font-size:13px; padding:10px; }
+        .planning-table {
+            width:100%; min-width:1250px;
+            border-collapse:collapse; background:white;
+            table-layout:fixed;
+        }
+        .planning-table th, .planning-table td {
+            border:1px solid #e5e7eb;
+        }
+        .planning-table th {
+            padding:13px 6px; background:#f3f5f9;
+            color:#26344d; text-align:center;
+        }
+        .planning-table th:first-child { width:155px; }
+        .planning-table th:nth-child(2) { width:65px; }
+        .planning-table th:nth-child(n+3) {
+            width:calc((100% - 220px) / 5);
+        }
+        .technician-cell {
+            padding:12px; vertical-align:top;
+            background:#fafbfe;
+        }
+        .technician-name { display:block; font-weight:bold; color:#26344d; }
+        .technician-hours {
+            display:block; margin-top:6px;
+            font-size:11px; color:#788397;
+        }
+        .time-ruler, .day-track { height:540px; position:relative; }
+        .time-ruler { background:#fafbfc; }
+        .time-label {
+            position:absolute; right:7px;
+            transform:translateY(-50%);
+            font-size:10px; color:#64748b;
+        }
+        .time-label.first { transform:none; }
+        .time-label.last { transform:translateY(-100%); }
+        .day-cell { padding:0 !important; vertical-align:top; }
+        .day-track {
+            min-width:130px; background-color:#fff;
+            background-image:repeating-linear-gradient(
+                to bottom, transparent 0, transparent 29px,
+                #e8edf3 29px, #e8edf3 30px
+            );
+        }
+        .day-track::before {
+            content:""; position:absolute;
+            inset:210px 0 auto 0; height:60px;
+            background:rgba(245,158,11,.06);
+            pointer-events:none;
+        }
+        .passage-card {
+            position:absolute; left:3px; right:3px;
+            min-height:25px; padding:5px 7px;
+            overflow:hidden; border-left:4px solid #3478df;
+            border-radius:5px; background:#eaf2ff;
+            color:#1e3a65; font-size:11px; z-index:2;
+            box-shadow:0 1px 3px rgba(0,0,0,.08);
+        }
+        .passage-card strong, .passage-card small {
+            display:block; margin-bottom:3px;
+        }
+        .passage-card small { color:#46566d; font-size:10px; }
+        .passage-card.brouillon { background:#eef2ff; border-color:#64748b; }
+        .passage-card.propose { background:#fff7df; border-color:#e5a000; }
+        .passage-card.valide { background:#e5f7ec; border-color:#16a34a; }
+        .passage-card.realise { background:#e0f2fe; border-color:#0284c7; }
+        .passage-card.reporte { background:#fff0e6; border-color:#ea580c; }
+        .passage-card.annule { background:#f1f1f1; border-color:#9ca3af; opacity:.7; }
+        .passage-card.hors-horaires { outline:2px solid #dc2626; }
+        .passage-card.propose { padding-right:52px; }
+        .passage-actions {
+            position:absolute; top:4px; right:4px;
+            display:flex; gap:3px; z-index:5;
+        }
+        .passage-actions form { display:inline; margin:0; }
+        .passage-actions button {
+            width:21px; height:21px; padding:0;
+            border:0; border-radius:4px;
+            cursor:pointer; font-weight:bold;
+        }
+        .action-valider { background:#16a34a; color:white; }
+        .action-annuler { background:#dc2626; color:white; }
+        .empty-day { padding:12px 4px; text-align:center; color:#c0c6d0; font-size:11px; }
+        .legend { display:flex; flex-wrap:wrap; gap:15px; margin:20px 0; font-size:12px; }
+        .legend-item { display:flex; align-items:center; gap:6px; }
+        .legend-color { width:13px; height:13px; border-radius:3px; }
+        .empty-planning {
+            padding:35px; text-align:center;
+            background:white; border-radius:10px; color:#687386;
+        }
+        .back-link { color:#3455a4; text-decoration:none; font-weight:bold; }
+
+        .passage-card[draggable="true"] { cursor: grab; }
+        .passage-card.dragging { opacity:.45; }
+        .day-track.drop-target { background-color:#f0f7ff; outline:2px dashed #3478df; outline-offset:-3px; }
+        .planning-modal { display:none; position:fixed; inset:0; z-index:1000; background:rgba(15,23,42,.55); padding:20px; overflow:auto; }
+        .planning-modal.open { display:flex; align-items:center; justify-content:center; }
+        .planning-modal-panel { width:min(620px,100%); background:#fff; border-radius:14px; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+        .planning-modal-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+        .planning-modal-close { border:0; background:#eef2f7; border-radius:8px; padding:8px 12px; cursor:pointer; font-size:18px; }
+        .details-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:18px 0; }
+        .detail-item { background:#f8fafc; border-radius:8px; padding:10px; min-width:0; }
+        .detail-item label { display:block; color:#64748b; font-size:11px; margin-bottom:4px; }
+        .detail-item span { display:block; color:#1e293b; overflow-wrap:anywhere; font-size:13px; }
+        .edit-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .edit-grid label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; }
+        .edit-grid input,.edit-grid select,.edit-grid textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:7px; }
+        .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+        .modal-actions button { padding:10px 15px; border:0; border-radius:7px; cursor:pointer; }
+        .save-move { background:#263b80; color:#fff; }
+        .cancel-move { background:#e2e8f0; color:#1e293b; }
+        .planning-feedback { position:fixed; right:20px; bottom:20px; z-index:1200; max-width:420px; padding:13px 18px; border-radius:9px; background:#172554; color:white; box-shadow:0 8px 25px #0002; display:none; }
+        .planning-feedback.show { display:block; }
+        @media(max-width:600px) { .details-grid,.edit-grid { grid-template-columns:1fr; } }
+
+        @media(max-width:700px) {
+            .planning-container { padding:12px; }
+            .filters { align-items:stretch; }
+            .filter-group select { width:100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}" class="active">Planning</a>
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import Twimm</a>
+            <a href="#">Planificatrices</a>
+            <a href="#">Techniciens</a>
+            <a href="#">Secteurs et zones</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="planning-container">
+            <a href="{% url 'home' %}" class="back-link">
+                ← Retour au tableau de bord
+            </a>
+
+            <div class="planning-header">
+                <div>
+                    <h1>Planning hebdomadaire</h1>
+                    <p>Du {{ lundi|date:"d/m/Y" }} au {{ vendredi|date:"d/m/Y" }}</p>
+                </div>
+                <a href="{% url 'affecter_bi' %}"
+                   class="filter-button"
+                   style="text-decoration:none;">
+                    + Affecter une BI
+                </a>
+                <div class="week-navigation">
+                    <a href="?semaine={{ semaine_precedente|date:'Y-m-d' }}&planificatrice={{ planificatrice_selectionnee }}&technicien={{ technicien_selectionne }}">← Précédente</a>
+                    <a href="?semaine={{ semaine_suivante|date:'Y-m-d' }}&planificatrice={{ planificatrice_selectionnee }}&technicien={{ technicien_selectionne }}">Suivante →</a>
+                </div>
+            </div>
+
+            <form method="get" class="filters">
+                <input type="hidden" name="semaine" value="{{ lundi|date:'Y-m-d' }}">
+
+                <div class="filter-group">
+                    <label for="planificatrice">Planificatrice</label>
+                    <select name="planificatrice" id="planificatrice"
+                            onchange="this.form.technicien.value='';">
+                        <option value="">Toutes les équipes</option>
+                        {% for personne in planificatrices %}
+                        <option value="{{ personne.username }}"
+                            {% if planificatrice_selectionnee == personne.username %}selected{% endif %}>
+                            {{ personne.first_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="technicien">Technicien</label>
+                    <select name="technicien" id="technicien">
+                        <option value="">Tous les techniciens</option>
+                        {% for personne in techniciens_disponibles %}
+                        <option value="{{ personne.pk }}"
+                            {% if technicien_selectionne == personne.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ personne.nom }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="filter-button">Filtrer</button>
+                <a class="reset-link" href="?semaine={{ lundi|date:'Y-m-d' }}">Réinitialiser</a>
+            </form>
+
+            <div class="legend">
+                <div class="legend-item"><span class="legend-color" style="background:#64748b"></span>Brouillon</div>
+                <div class="legend-item"><span class="legend-color" style="background:#e5a000"></span>Proposé</div>
+                <div class="legend-item"><span class="legend-color" style="background:#16a34a"></span>Validé</div>
+                <div class="legend-item"><span class="legend-color" style="background:#0284c7"></span>Réalisé</div>
+                <div class="legend-item"><span class="legend-color" style="background:#ea580c"></span>Reporté</div>
+            </div>
+
+            {% if planning %}
+            <table class="planning-table">
+                <thead>
+                    <tr>
+                        <th>Technicien</th>
+                        <th>Heure</th>
+                        {% for jour in jours %}
+                        <th>{{ jour.nom }}<br>{{ jour.date|date:"d/m" }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in planning %}
+                    <tr data-technician-id="{{ ligne.technicien.id }}">
+                        <td class="technician-cell">
+                            <span class="technician-name">{{ ligne.technicien.nom }}</span>
+                            <span class="technician-hours">08h30 – 17h30</span>
+                        </td>
+                        <td>
+                            <div class="time-ruler">
+                                <span class="time-label first" style="top:0px">08:30</span>
+                                <span class="time-label" style="top:30px">09:00</span>
+                                <span class="time-label" style="top:60px">09:30</span>
+                                <span class="time-label" style="top:90px">10:00</span>
+                                <span class="time-label" style="top:120px">10:30</span>
+                                <span class="time-label" style="top:150px">11:00</span>
+                                <span class="time-label" style="top:180px">11:30</span>
+                                <span class="time-label" style="top:210px">12:00</span>
+                                <span class="time-label" style="top:240px">12:30</span>
+                                <span class="time-label" style="top:270px">13:00</span>
+                                <span class="time-label" style="top:300px">13:30</span>
+                                <span class="time-label" style="top:330px">14:00</span>
+                                <span class="time-label" style="top:360px">14:30</span>
+                                <span class="time-label" style="top:390px">15:00</span>
+                                <span class="time-label" style="top:420px">15:30</span>
+                                <span class="time-label" style="top:450px">16:00</span>
+                                <span class="time-label" style="top:480px">16:30</span>
+                                <span class="time-label" style="top:510px">17:00</span>
+                                <span class="time-label last" style="top:540px">17:30</span>
+                            </div>
+                        </td>
+
+                        {% for jour in ligne.jours %}
+                        <td class="day-cell">
+                            <div class="day-track" data-date="{{ jour.date|date:'Y-m-d' }}" data-technician-id="{{ ligne.technicien.id }}">
+                                {% for passage in jour.passages %}
+                                <div class="passage-card {{ passage.statut|lower }}{% if passage.hors_horaires %} hors-horaires{% endif %}"
+                                     style="top:{{ passage.position_top }}px;height:{{ passage.hauteur_bloc }}px;"
+                                     title="Cliquer pour consulter le BI{% if passage.statut == 'PROPOSE' or passage.statut == 'VALIDE' %} — déplacer par glisser-déposer{% endif %}"
+                                     role="button" tabindex="0"
+                                     data-passage-id="{{ passage.id }}"
+                                     data-numero="{{ passage.intervention.numero_twimm }}"
+                                     data-client="{{ passage.intervention.client|default:'Non renseigné' }}"
+                                     data-adresse="{{ passage.intervention.adresse|default:'Non renseignée' }}"
+                                     data-code-postal="{{ passage.intervention.code_postal }}"
+                                     data-ville="{{ passage.intervention.ville }}"
+                                     data-type="{{ passage.intervention.type_intervention }}"
+                                     data-telephone="{{ passage.intervention.telephone_locataire_corrige|default:passage.intervention.telephone_locataire|default:'Non renseigné' }}"
+                                     data-gardien="{{ passage.intervention.telephone_gardien_corrige|default:passage.intervention.telephone_gardien|default:'Non renseigné' }}"
+                                     data-contraintes="{{ passage.intervention.contraintes|default:'Aucune contrainte renseignée' }}"
+                                     data-objet="{{ passage.intervention.objet }}"
+                                     data-duree="{{ passage.intervention.duree_corrigee|default:passage.intervention.duree_prevue }}"
+                                     data-statut="{{ passage.get_statut_display }}"
+                                     data-technicien="{{ passage.technicien.nom }}"
+                                     data-technicien-id="{{ passage.technicien_id }}"
+                                     data-date="{{ passage.date_prevue|date:'Y-m-d' }}"
+                                     data-heure="{{ passage.heure_debut|time:'H:i' }}"
+                                     {% if passage.statut == "PROPOSE" or passage.statut == "VALIDE" %}draggable="true"{% endif %}>
+                                    <strong>BI {{ passage.intervention.numero_twimm }}</strong>
+                                    <small>{{ passage.heure_debut|time:"H:i" }} – {{ passage.heure_fin|time:"H:i" }}</small>
+                                    <small>{{ passage.intervention.type_intervention }}</small>
+                                    <small>{{ passage.intervention.ville }}</small>
+                                    <small>Passage n°{{ passage.numero_passage }}</small>
+
+                                    {% if passage.statut == "PROPOSE" or passage.statut == "VALIDE" %}
+                                    <div class="passage-actions">
+                                        <a href="{% url 'reporter_passage' passage.id %}"
+                                           class="action-reporter"
+                                           title="Reporter ce passage"
+                                           aria-label="Reporter">↻</a>
+                                        {% if passage.statut == "PROPOSE" %}
+                                        <form method="post" action="{% url 'gerer_proposition' passage.id %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="VALIDER">
+                                            <button type="submit" class="action-valider"
+                                                    title="Valider la proposition" aria-label="Valider">✓</button>
+                                        </form>
+                                        <form method="post" action="{% url 'gerer_proposition' passage.id %}"
+                                              onsubmit="return confirm('Confirmer l’annulation de cette proposition ?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="ANNULER">
+                                            <button type="submit" class="action-annuler"
+                                                    title="Annuler la proposition" aria-label="Annuler">×</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% empty %}
+                                <div class="empty-day">Aucun BI</div>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-planning">
+                {% if technicien_selectionne %}
+                    <h3>Aucun planning pour ce technicien</h3>
+                {% elif planificatrice_selectionnee %}
+                    <h3>Aucun technicien actif dans cette équipe</h3>
+                {% else %}
+                    <h3>Aucun technicien actif</h3>
+                {% endif %}
+                <p>Vérifie les filtres ou les techniciens enregistrés.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<div class="planning-modal" id="bi-modal" aria-hidden="true">
+  <div class="planning-modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="planning-modal-header">
+      <div>
+        <h2 id="modal-title" style="margin:0">Détails du BI</h2>
+        <p id="modal-subtitle" style="margin:5px 0 0;color:#64748b;font-size:13px"></p>
+      </div>
+      <button type="button" class="planning-modal-close" id="close-modal" aria-label="Fermer">×</button>
+    </div>
+    <div class="details-grid" id="bi-details">
+      <div class="detail-item"><label>Client / locataire</label><span id="detail-client"></span></div>
+      <div class="detail-item"><label>Téléphone locataire</label><span id="detail-telephone"></span></div>
+      <div class="detail-item"><label>Adresse</label><span id="detail-adresse"></span></div>
+      <div class="detail-item"><label>Commune</label><span id="detail-ville"></span></div>
+      <div class="detail-item"><label>Type d'intervention</label><span id="detail-type"></span></div>
+      <div class="detail-item"><label>Durée prévue</label><span id="detail-duree"></span></div>
+      <div class="detail-item"><label>Téléphone gardien</label><span id="detail-gardien"></span></div>
+      <div class="detail-item"><label>Technicien</label><span id="detail-technicien"></span></div>
+      <div class="detail-item"><label>Date et heure</label><span id="detail-creneau"></span></div>
+      <div class="detail-item"><label>Statut</label><span id="detail-statut"></span></div>
+      <div class="detail-item" style="grid-column:1/-1"><label>Contraintes</label><span id="detail-contraintes"></span></div>
+      <div class="detail-item" style="grid-column:1/-1"><label>Objet</label><span id="detail-objet"></span></div>
+    </div>
+    <form method="post" id="edit-passage-form">
+      {% csrf_token %}
+      <input type="hidden" name="date_prevue" id="edit-date">
+      <input type="hidden" name="heure_debut" id="edit-heure">
+      <input type="hidden" name="technicien" id="edit-technicien-hidden">
+      <div class="edit-grid">
+        <label>Nouveau technicien
+          <select id="edit-technicien-select" required>
+            {% for tech in techniciens_disponibles %}
+            <option value="{{ tech.id }}">{{ tech.nom }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Nouvelle date
+          <input type="date" id="edit-date-visible" required>
+        </label>
+        <label>Nouvelle heure de début
+          <input type="time" id="edit-heure-visible" step="900" required>
+        </label>
+        <label>Commentaire
+          <input type="text" name="commentaire" id="edit-commentaire" placeholder="Motif du déplacement">
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="cancel-move" id="cancel-modal">Fermer</button>
+        <button type="submit" class="save-move" id="save-move-button">Proposer le déplacement</button>
+      </div>
+      <p style="font-size:12px;color:#64748b;margin:12px 0 0">Le déplacement crée une nouvelle proposition. L'ancien passage est conservé dans l'historique et la nouvelle position doit être validée.</p>
+    </form>
+  </div>
+</div>
+<div class="planning-feedback" id="planning-feedback" role="status"></div>
+<script>
+(function () {
+  const modal = document.getElementById('bi-modal');
+  const form = document.getElementById('edit-passage-form');
+  const feedback = document.getElementById('planning-feedback');
+  let activeCard = null;
+  let draggedCard = null;
+
+  function showFeedback(message, isError) {
+    feedback.textContent = message;
+    feedback.style.background = isError ? '#991b1b' : '#172554';
+    feedback.classList.add('show');
+    window.setTimeout(() => feedback.classList.remove('show'), 5000);
+  }
+  function openModal(card) {
+    activeCard = card;
+    const d = card.dataset;
+    document.getElementById('modal-title').textContent = 'BI ' + d.numero;
+    document.getElementById('modal-subtitle').textContent =
+      d.type + ' · ' + d.date + ' · ' + d.heure;
+    const values = {
+      client:d.client, telephone:d.telephone, adresse:d.adresse,
+      ville:[d.codePostal, d.ville].filter(Boolean).join(' '),
+      type:d.type, duree:d.duree, gardien:d.gardien,
+      technicien:d.technicien, creneau:d.date + ' à ' + d.heure,
+      statut:d.statut, contraintes:d.contraintes, objet:d.objet
+    };
+    Object.keys(values).forEach(key => {
+      document.getElementById('detail-' + key).textContent = values[key] || 'Non renseigné';
+    });
+    const editable = card.getAttribute('draggable') === 'true';
+    form.style.display = editable ? 'block' : 'none';
+    form.action = '/planning/passage/' + d.passageId + '/modifier/';
+    document.getElementById('edit-technicien-select').value = d.technicienId;
+    document.getElementById('edit-date-visible').value = d.date;
+    document.getElementById('edit-heure-visible').value = d.heure;
+    document.getElementById('edit-commentaire').value = '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    activeCard = null;
+  }
+  document.querySelectorAll('.passage-card').forEach(card => {
+    card.addEventListener('click', event => {
+      if (event.target.closest('.passage-actions')) return;
+      if (card.classList.contains('dragging')) return;
+      openModal(card);
+    });
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault(); openModal(card);
+      }
+    });
+    card.addEventListener('dragstart', event => {
+      draggedCard = card;
+      card.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', card.dataset.passageId);
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      document.querySelectorAll('.day-track').forEach(el => el.classList.remove('drop-target'));
+      draggedCard = null;
+    });
+  });
+  document.querySelectorAll('.day-track').forEach(track => {
+    track.addEventListener('dragover', event => {
+      if (!draggedCard) return;
+      event.preventDefault();
+      track.classList.add('drop-target');
+    });
+    track.addEventListener('dragleave', () => track.classList.remove('drop-target'));
+    track.addEventListener('drop', async event => {
+      event.preventDefault();
+      track.classList.remove('drop-target');
+      if (!draggedCard) return;
+      const rect = track.getBoundingClientRect();
+      const offsetMinutes = Math.max(0, Math.min(540, event.clientY - rect.top));
+      const rounded = Math.round(offsetMinutes / 15) * 15;
+      const total = 8 * 60 + 30 + rounded;
+      const hh = String(Math.floor(total / 60)).padStart(2, '0');
+      const mm = String(total % 60).padStart(2, '0');
+      await submitMove(
+        draggedCard,
+        track.dataset.date,
+        hh + ':' + mm,
+        track.dataset.technicianId,
+        true
+      );
+    });
+  });
+
+  async function submitMove(card, date, time, technicianId, ajax) {
+    const data = new FormData(form);
+    const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+    data.set('date_prevue', date);
+    data.set('heure_debut', time);
+    data.set('technicien', technicianId);
+    const url = '/planning/passage/' + card.dataset.passageId + '/modifier/';
+    try {
+      const response = await fetch(url, {
+        method:'POST', body:data,
+        headers:{'X-Requested-With':'XMLHttpRequest','X-CSRFToken':csrf}
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Déplacement impossible.');
+      showFeedback(result.message || 'Déplacement proposé. Actualisation du planning…', false);
+      window.setTimeout(() => window.location.reload(), 700);
+    } catch (error) {
+      showFeedback(error.message || 'Une erreur est survenue.', true);
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!activeCard) return;
+    document.getElementById('edit-date').value = document.getElementById('edit-date-visible').value;
+    document.getElementById('edit-heure').value = document.getElementById('edit-heure-visible').value;
+    document.getElementById('edit-technicien-hidden').value = document.getElementById('edit-technicien-select').value;
+    form.submit();
+  });
+  document.getElementById('edit-technicien-select').addEventListener('change', event => {
+    document.getElementById('edit-technicien-hidden').value = event.target.value;
+  });
+  document.getElementById('close-modal').addEventListener('click', closeModal);
+  document.getElementById('cancel-modal').addEventListener('click', closeModal);
+  modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
+})();
+</script>
+
+</body>
+</html>

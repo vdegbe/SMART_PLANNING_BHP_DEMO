@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+        .dashboard-grid .card h2 {
+            font-size: 30px;
+            margin: 10px 0;
+        }
+        .dashboard-section {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+            overflow-x: auto;
+        }
+        .dashboard-section h2 {
+            margin-top: 0;
+            margin-bottom: 18px;
+        }
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+        .dashboard-table th,
+        .dashboard-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf0f3;
+            font-size: 13px;
+        }
+        .dashboard-table th {
+            color: #64748b;
+            background: #f8fafc;
+        }
+        .status-label {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #eef2ff;
+            color: #374b8a;
+            font-size: 12px;
+        }
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .quick-actions a {
+            display: inline-block;
+            padding: 11px 16px;
+            border-radius: 8px;
+            background: #173b5e;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .empty-message {
+            color: #718096;
+            padding: 15px 0;
+        }
+        @media(max-width: 600px) {
+            .dashboard-section { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}" class="active">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}">Planning hebdomadaire</a>
+            <a href="{% url 'moteur_automatique' %}">Préplanification automatique</a>
+
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import TWIMM</a>
+            <a href="{% url 'admin_planificatrices' %}">Planificatrices</a>
+            <a href="{% url 'liste_techniciens' %}">Techniciens</a>
+            <a href="{% url 'admin_secteurs_zones' %}">Secteurs et zones</a>
+
+            <p class="menu-title">Suivi</p>
+<a href="{% url 'admin_parametres' %}">Paramètres</a>
+            <a href="{% url 'admin_statistiques' %}">Statistiques</a>
+            <a href="{% url 'admin_historique_imports' %}">Historique des imports</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+
+        <header class="header">
+            <div>
+                <h1>Tableau de bord</h1>
+                <p class="subtitle">Bienvenue sur SMART PLANNING BHP</p>
+            </div>
+            <div class="profile">Administration</div>
+        </header>
+
+        <div class="quick-actions">
+            <a href="{% url 'liste_interventions' %}">Voir les interventions</a>
+            <a href="{% url 'import_twimm' %}">Importer un fichier TWIMM</a>
+            <a href="{% url 'moteur_automatique' %}">Préplanification automatique</a>
+            <a href="{% url 'planning' %}">Planning hebdomadaire</a>
+        </div>
+
+        <section class="dashboard-grid">
+
+            <div class="card">
+                <p>Interventions reçues</p>
+                <h2>{{ total_interventions }}</h2>
+            </div>
+
+            <div class="card">
+                <p>Interventions planifiées</p>
+                <h2>{{ interventions_planifiees }}</h2>
+            </div>
+
+            <div class="card">
+                <p>Interventions en attente</p>
+                <h2>{{ interventions_en_attente }}</h2>
+            </div>
+
+            <div class="card">
+                <p>Interventions bloquées</p>
+                <h2>{{ interventions_bloquees }}</h2>
+            </div>
+
+            <div class="card">
+                <p>Interventions terminées</p>
+                <h2>{{ interventions_terminees }}</h2>
+            </div>
+
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Derniers imports TWIMM</h2>
+
+            {% if derniers_imports %}
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Fichier</th>
+                        <th>Date d'import</th>
+                        <th>Lignes reçues</th>
+                        <th>Nouvelles BI</th>
+                        <th>Erreurs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for import in derniers_imports %}
+                    <tr>
+                        <td>{{ import.filename }}</td>
+                        <td>{{ import.imported_at|date:"d/m/Y H:i" }}</td>
+                        <td>{{ import.total_rows }}</td>
+                        <td>{{ import.new_rows }}</td>
+                        <td>{{ import.error_rows }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="empty-message">Aucun import enregistré pour le moment.</p>
+            {% endif %}
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Dernières interventions reçues</h2>
+
+            {% if dernieres_interventions %}
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Numéro BI</th>
+                        <th>Type d'intervention</th>
+                        <th>Ville</th>
+                        <th>Statut interne</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for intervention in dernieres_interventions %}
+                    <tr>
+                        <td>{{ intervention.numero_twimm }}</td>
+                        <td>{{ intervention.type_intervention|default:"Non renseigné" }}</td>
+                        <td>{{ intervention.ville|default:"Non renseignée" }}</td>
+                        <td>
+                            <span class="status-label">
+                                {{ intervention.get_statut_interne_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p class="empty-message">Aucune intervention enregistrée.</p>
+            {% endif %}
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>
+
+
+
+
+

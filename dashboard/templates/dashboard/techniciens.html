@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des techniciens - SMART PLANNING BHP</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+            color: #263445;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { margin: 0; }
+
+        .btn {
+            display: inline-block;
+            padding: 11px 17px;
+            border-radius: 6px;
+            text-decoration: none;
+            color: white;
+            background: #1769aa;
+        }
+
+        .btn-secondary { background: #526579; }
+        .btn-edit { background: #e69524; padding: 7px 12px; }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #0000000d;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #e8edf2;
+        }
+
+        th {
+            background: #f0f3f7;
+            font-size: 13px;
+        }
+
+        .actif {
+            color: #16834a;
+            font-weight: bold;
+        }
+
+        .inactif {
+            color: #bd4242;
+            font-weight: bold;
+        }
+
+        .competence {
+            display: inline-block;
+            background: #edf3fa;
+            color: #24527a;
+            padding: 4px 8px;
+            margin: 2px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .a-confirmer {
+            display: inline-block;
+            background: #fff0d6;
+            color: #93600a;
+            padding: 6px 9px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .valide {
+            display: inline-block;
+            background: #e4f5e9;
+            color: #176b38;
+            padding: 6px 9px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .message {
+            background: #e4f5e9;
+            color: #176b38;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .retour { margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Gestion des techniciens</h1>
+            <p>Administration des équipes SMART PLANNING BHP</p>
+        </div>
+
+        <a href="{% url 'ajouter_technicien' %}" class="btn">
+            + Ajouter un technicien
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <h3>Liste des techniciens ({{ techniciens|length }})</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Téléphone</th>
+                    <th>Planificatrice</th>
+                    <th>Départements</th>
+                    <th>Secteurs</th>
+                    <th>Comp?tences</th>
+                    <th>Validation</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for technicien in techniciens %}
+                <tr>
+                    <td><strong>{{ technicien.nom }}</strong></td>
+                    <td>{{ technicien.telephone|default:"Non renseigné" }}</td>
+                    <td>
+                        {% if technicien.planificatrice %}
+                            {{ technicien.planificatrice.first_name|default:technicien.planificatrice.username }}
+                        {% else %}
+                            Non attribuée
+                        {% endif %}
+                    </td>
+                    <td>{{ technicien.departements|default:"-" }}</td>
+                    <td>{{ technicien.secteurs|default:"-" }}</td>
+                    <td>
+                        {% for competence in technicien.competences.all %}
+                            <span class="competence">{{ competence.nom }}</span>
+                        {% empty %}
+                            -
+                        {% endfor %}
+                    </td>
+                    <td>
+                        {% if technicien.competences_confirmees %}
+                            <span class="valide">Valid?es</span>
+                        {% else %}
+                            <span class="a-confirmer">? confirmer</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if technicien.actif %}
+                            <span class="actif">Actif</span>
+                        {% else %}
+                            <span class="inactif">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a class="btn btn-edit"
+                           href="{% url 'modifier_technicien' technicien.pk %}">
+                            Modifier
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">Aucun technicien enregistré.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="retour">
+        <a href="{% url 'home' %}" class="btn btn-secondary">
+            Retour au tableau de bord
+        </a>
+    </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,175 @@
+﻿
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique - SMART PLANNING BHP</title>
+
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+
+    <style>
+        body {
+            background: #f5f7fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            padding: 24px;
+        }
+
+        h1 {
+            color: #263b80;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eef2ff;
+            color: #263b80;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin: 0;
+            font-size: 12px;
+        }
+
+        .retour {
+            display: inline-block;
+            margin: 20px 0;
+            padding: 10px 15px;
+            background: #263b80;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+        }
+
+        .retour:hover {
+            background: #1b2c65;
+        }
+
+        .vide {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Historique des modifications</h1>
+
+    <p>Suivi des modifications apportées aux plannings.</p>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>BI</th>
+                    <th>Planificatrice concernée</th>
+                    <th>Auteur</th>
+                    <th>Type</th>
+                    <th>Anciennes valeurs</th>
+                    <th>Nouvelles valeurs</th>
+                    <th>Détails</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for historique in historiques %}
+
+                <tr>
+
+                    <td>
+                        {{ historique.date_modification|date:"d/m/Y H:i" }}
+                    </td>
+
+                    <td>
+                        {{ historique.numero_bi|default:"—" }}
+                    </td>
+
+                    <td>
+                        {% if historique.planificatrice_concernee %}
+                            {{ historique.planificatrice_concernee.get_full_name|default:historique.planificatrice_concernee.username }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if historique.auteur %}
+                            {{ historique.auteur.get_full_name|default:historique.auteur.username }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ historique.type_modification }}
+                    </td>
+
+                    <td>
+                        <pre>{{ historique.anciennes_valeurs }}</pre>
+                    </td>
+
+                    <td>
+                        <pre>{{ historique.nouvelles_valeurs }}</pre>
+                    </td>
+
+                    <td>
+                        {{ historique.details|default:"—" }}
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="8" class="vide">
+                        Aucune modification enregistrée pour le moment.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <a class="retour" href="{% url 'planning' %}">
+        Retour au planning
+    </a>
+
+</div>
+
+</body>
+</html>

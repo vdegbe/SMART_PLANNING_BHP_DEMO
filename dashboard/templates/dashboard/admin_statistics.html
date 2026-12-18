@@ -1,0 +1,396 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { background:#f4f6fb; color:#1e293b; }
+        .stats-container { max-width:1500px; margin:auto; padding:28px; }
+        .stats-header {
+            display:flex; justify-content:space-between;
+            align-items:center; flex-wrap:wrap; gap:15px;
+            margin-bottom:25px;
+        }
+        .stats-header h1 { margin:0 0 7px; font-size:27px; }
+        .subtitle { color:#64748b; margin:0; }
+        .back-link { color:#263b80; text-decoration:none; font-weight:600; }
+        .kpi-grid {
+            display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+            gap:16px; margin-bottom:22px;
+        }
+        .kpi {
+            background:white; border:1px solid #e8ebf2;
+            border-radius:14px; padding:20px;
+            box-shadow:0 3px 12px rgba(15,23,42,.04);
+        }
+        .kpi-label { color:#64748b; font-size:13px; }
+        .kpi-value { font-size:30px; font-weight:750; margin:10px 0 5px; }
+        .kpi-note { color:#94a3b8; font-size:12px; }
+        .blue { color:#4058a8; }
+        .green { color:#15966a; }
+        .orange { color:#d97706; }
+        .red { color:#dc5555; }
+        .chart-grid {
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:18px; margin-bottom:20px;
+        }
+        .chart-card {
+            background:white; border:1px solid #e8ebf2;
+            border-radius:14px; padding:22px;
+            box-shadow:0 3px 12px rgba(15,23,42,.04);
+            min-width:0;
+        }
+        .chart-card h2 { font-size:17px; margin:0 0 5px; }
+        .chart-description { color:#94a3b8; font-size:12px; margin:0 0 18px; }
+        .chart-area { position:relative; height:290px; }
+        .chart-area.large { height:340px; }
+        .chart-full { margin-bottom:20px; }
+        .progress-list { display:grid; gap:18px; }
+        .progress-heading {
+            display:flex; justify-content:space-between;
+            gap:12px; font-size:13px; margin-bottom:8px;
+        }
+        .progress-track {
+            height:11px; background:#edf0f5;
+            border-radius:20px; overflow:hidden;
+        }
+        .progress-fill {
+            height:100%; border-radius:20px;
+            background:#5268bd;
+        }
+        .empty-chart {
+            color:#94a3b8; text-align:center;
+            padding:70px 10px; font-size:13px;
+        }
+        .footer-note {
+            color:#94a3b8; font-size:12px;
+            text-align:center; padding:12px;
+        }
+        @media(max-width:850px) {
+            .chart-grid { grid-template-columns:1fr; }
+            .stats-container { padding:15px; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}">Planning hebdomadaire</a>
+            <a href="{% url 'moteur_automatique' %}">Préplanification automatique</a>
+
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import TWIMM</a>
+            <a href="{% url 'liste_techniciens' %}">Techniciens</a>
+
+            <p class="menu-title">Administration</p>
+            <a href="{% url 'admin_statistiques' %}" class="active">Statistiques</a>
+            <a href="{% url 'admin_historique_imports' %}">Historique des imports</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="stats-container">
+
+            <header class="stats-header">
+                <div>
+                    <h1>Statistiques & performances</h1>
+                    <p class="subtitle">
+                        Analyse de l'activité et suivi des interventions SMART PLANNING BHP.
+                    </p>
+                </div>
+                <a class="back-link" href="{% url 'home' %}">
+                    ← Tableau de bord
+                </a>
+            </header>
+
+            <section class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi-label">Total des BI</div>
+                    <div class="kpi-value blue">{{ total_bi }}</div>
+                    <div class="kpi-note">Toutes les interventions importées</div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-label">BI planifiées ou en cours</div>
+                    <div class="kpi-value green">{{ nombre_planifiees }}</div>
+                    <div class="kpi-note">Taux : {{ taux_planification }} %</div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-label">BI terminées</div>
+                    <div class="kpi-value blue">{{ nombre_terminees }}</div>
+                    <div class="kpi-note">Taux : {{ taux_realisation }} %</div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-label">BI bloquées</div>
+                    <div class="kpi-value red">{{ nombre_bloquees }}</div>
+                    <div class="kpi-note">Taux : {{ taux_blocage }} %</div>
+                </div>
+
+                <div class="kpi">
+                    <div class="kpi-label">Total des passages</div>
+                    <div class="kpi-value orange">{{ total_passages }}</div>
+                    <div class="kpi-note">Toutes les propositions et interventions</div>
+                </div>
+            </section>
+
+            <section class="chart-grid">
+                <article class="chart-card">
+                    <h2>Répartition des BI par statut</h2>
+                    <p class="chart-description">
+                        Distribution de toutes les interventions.
+                    </p>
+                    <div class="chart-area">
+                        <canvas id="chartStatuts"></canvas>
+                    </div>
+                </article>
+
+                <article class="chart-card">
+                    <h2>Répartition des passages</h2>
+                    <p class="chart-description">
+                        Brouillons, proposés, validés, réalisés et reportés.
+                    </p>
+                    <div class="chart-area">
+                        <canvas id="chartPassages"></canvas>
+                    </div>
+                </article>
+            </section>
+
+            <section class="chart-grid">
+                <article class="chart-card">
+                    <h2>Activité par planificatrice</h2>
+                    <p class="chart-description">
+                        Nombre de BI distinctes associées à chaque équipe.
+                    </p>
+                    <div class="chart-area large">
+                        <canvas id="chartPlanificatrices"></canvas>
+                    </div>
+                </article>
+
+                <article class="chart-card">
+                    <h2>Activité par technicien</h2>
+                    <p class="chart-description">
+                        Top 10 des techniciens par nombre de BI distinctes.
+                    </p>
+                    <div class="chart-area large">
+                        <canvas id="chartTechniciens"></canvas>
+                    </div>
+                </article>
+            </section>
+
+            <section class="chart-card chart-full">
+                <h2>Évolution des imports TWIMM</h2>
+                <p class="chart-description">
+                    Nombre d'opérations d'import enregistrées chaque mois.
+                </p>
+                <div class="chart-area large">
+                    <canvas id="chartImports"></canvas>
+                </div>
+            </section>
+
+            <section class="chart-card chart-full">
+                <h2>Indicateurs de performance</h2>
+                <p class="chart-description">
+                    Pourcentage calculé sur le nombre total de BI.
+                </p>
+
+                <div class="progress-list">
+                    <div>
+                        <div class="progress-heading">
+                            <span>Taux de planification</span>
+                            <strong>{{ taux_planification }} %</strong>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill"
+                                 style="width:{{ taux_planification }}%;background:#5268bd"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="progress-heading">
+                            <span>Taux de réalisation</span>
+                            <strong>{{ taux_realisation }} %</strong>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill"
+                                 style="width:{{ taux_realisation }}%;background:#15966a"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="progress-heading">
+                            <span>Taux de blocage</span>
+                            <strong>{{ taux_blocage }} %</strong>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill"
+                                 style="width:{{ taux_blocage }}%;background:#dc5555"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <p class="footer-note">
+                SMART PLANNING BHP — Tableau de bord analytique.
+                Données calculées à partir de la base actuelle.
+            </p>
+        </div>
+    </main>
+</div>
+
+{{ statuts_bi_json|json_script:"data-statuts" }}
+{{ statuts_passages_json|json_script:"data-passages" }}
+{{ techniciens_labels_json|json_script:"data-techniciens-labels" }}
+{{ techniciens_valeurs_json|json_script:"data-techniciens-valeurs" }}
+{{ planificatrices_labels_json|json_script:"data-planificatrices-labels" }}
+{{ planificatrices_valeurs_json|json_script:"data-planificatrices-valeurs" }}
+{{ mois_labels_json|json_script:"data-mois-labels" }}
+{{ imports_valeurs_json|json_script:"data-imports-valeurs" }}
+
+<script>
+    const lire = (id) => {
+    const element = document.getElementById(id);
+
+    if (!element) {
+        console.error("Élément introuvable :", id);
+        return [];
+    }
+
+    const valeur = JSON.parse(element.textContent);
+
+    return typeof valeur === 'string'
+        ? JSON.parse(valeur)
+        : valeur;
+};
+    const palette = [
+        '#5268bd', '#20a47b', '#f3a544',
+        '#df6262', '#8b70c9', '#42a5b8', '#94a3b8'
+    ];
+
+    Chart.defaults.font.family = 'Arial, sans-serif';
+    Chart.defaults.color = '#64748b';
+
+    const optionsLegende = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { padding: 18, usePointStyle: true }
+            }
+        }
+    };
+
+    const statuts = lire('data-statuts');
+    const passages = lire('data-passages');
+
+    new Chart(document.getElementById('chartStatuts'), {
+        type: 'doughnut',
+        data: {
+            labels: statuts.map(x => x.label),
+            datasets: [{
+                data: statuts.map(x => x.nombre),
+                backgroundColor: palette,
+                borderWidth: 3,
+                borderColor: '#ffffff',
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            ...optionsLegende,
+            cutout: '62%'
+        }
+    });
+
+    new Chart(document.getElementById('chartPassages'), {
+        type: 'pie',
+        data: {
+            labels: passages.map(x => x.label),
+            datasets: [{
+                data: passages.map(x => x.nombre),
+                backgroundColor: palette,
+                borderWidth: 3,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: optionsLegende
+    });
+
+    new Chart(document.getElementById('chartPlanificatrices'), {
+        type: 'bar',
+        data: {
+            labels: lire('data-planificatrices-labels'),
+            datasets: [{
+                label: 'BI distinctes',
+                data: lire('data-planificatrices-valeurs'),
+                backgroundColor: '#5268bd',
+                borderRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+
+    new Chart(document.getElementById('chartTechniciens'), {
+        type: 'bar',
+        data: {
+            labels: lire('data-techniciens-labels'),
+            datasets: [{
+                label: 'BI distinctes',
+                data: lire('data-techniciens-valeurs'),
+                backgroundColor: '#20a47b',
+                borderRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+
+    new Chart(document.getElementById('chartImports'), {
+        type: 'line',
+        data: {
+            labels: lire('data-mois-labels'),
+            datasets: [{
+                label: 'Imports enregistrés',
+                data: lire('data-imports-valeurs'),
+                borderColor: '#5268bd',
+                backgroundColor: 'rgba(82,104,189,.13)',
+                fill: true,
+                tension: .35,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+</script>
+</body>
+</html>

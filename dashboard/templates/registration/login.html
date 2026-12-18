@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - SMART PLANNING BHP</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .login-box {
+            width: 360px;
+            max-width: calc(100% - 48px);
+            padding: 35px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.08);
+        }
+        h1 { color: #263b80; text-align: center; }
+        p { color: #64748b; text-align: center; }
+        label { display: block; margin: 18px 0 7px; font-weight: bold; }
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+        }
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 13px;
+            border: 0;
+            border-radius: 7px;
+            background: #263b80;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .error { color: #b42318; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>SMART PLANNING BHP</h1>
+        <p>Connectez-vous à votre espace de travail</p>
+
+        {% if form.errors %}
+            <p class="error">Identifiant ou mot de passe incorrect.</p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label for="id_username">Identifiant</label>
+            <input type="text" name="username" id="id_username"
+                   autocomplete="username" required autofocus>
+
+            <label for="id_password">Mot de passe</label>
+            <input type="password" name="password" id="id_password"
+                   autocomplete="current-password" required>
+
+            <button type="submit">Se connecter</button>
+        </form>
+    </div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paramètres - SMART PLANNING BHP</title><style>
+:root{--blue:#1769aa;--ink:#263445;--muted:#667789;--line:#e5ebf1;--bg:#f4f6f9}
+*{box-sizing:border-box}body{margin:0;padding:26px;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+.wrap{max-width:1250px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0 0 7px}h2{font-size:19px;margin:0 0 12px}p{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:20px;margin:16px 0;box-shadow:0 2px 8px #00000008}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}
+.tile{display:block;color:inherit;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:11px;padding:20px}
+.tile:hover{border-color:var(--blue)}.tile h2{color:var(--blue)}
+.btn,button{display:inline-block;border:0;border-radius:6px;padding:10px 14px;background:var(--blue);color:#fff;text-decoration:none;cursor:pointer;font-size:14px}
+.secondary{background:#526579}.danger{background:#b33d3d}.muted{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f0f3f7}
+input,select,textarea{max-width:100%;padding:9px;border:1px solid #cbd5df;border-radius:5px;font:inherit}
+label{font-weight:600}form p{margin:10px 0;color:var(--ink)}form ul.errorlist{color:#b33d3d}
+.messages{padding:10px 14px;border-radius:7px;background:#e6f5eb;color:#176b38;margin:10px 0}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+@media(max-width:650px){body{padding:13px}.card{padding:14px}table{font-size:13px}}
+</style></head><body><div class="wrap"><header class="top"><div><h1>Paramètres</h1><p>Administration de SMART PLANNING BHP</p></div><a class="btn secondary" href="{% url 'admin_parametres' %}">← Paramètres</a></header>{% if messages %}{% for message in messages %}<div class="messages">{{ message }}</div>{% endfor %}{% endif %}<div class="card"><h2>Ajouter une règle de type d'intervention</h2><p class="muted">La règle peut fournir une durée par défaut lorsque la durée Twimm est absente ou invalide. Les BI importées ne sont pas modifiées.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_rule">{{ form.as_p }}<button type="submit">Ajouter la règle</button></form></div>
+<div class="card"><h2>Règles enregistrées</h2><table><tr><th>Type</th><th>Durée par défaut</th><th>Passages</th><th>Délai</th><th>Priorité</th><th>Actif</th><th>Action</th></tr>{% for r in rules %}<tr><td>{{ r.name }}</td><td>{{ r.default_duration_minutes }} min</td><td>{{ r.passage_count }}</td><td>{{ r.delay_between_passages_days }} jours</td><td>{{ r.priority }}</td><td>{{ r.active|yesno:"Oui,Non" }}</td><td><form method="post" action="{% url 'settings_delete_rule' r.pk %}">{% csrf_token %}<button class="danger" type="submit">Supprimer</button></form></td></tr>{% empty %}<tr><td colspan="7">Aucune règle. Ajoute les types réellement utilisés par BHP.</td></tr>{% endfor %}</table></div></div></body></html>

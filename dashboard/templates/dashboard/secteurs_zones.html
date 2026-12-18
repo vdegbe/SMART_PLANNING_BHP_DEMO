@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secteurs et zones - SMART PLANNING BHP</title>
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0;padding:30px;color:#263445}
+.container{max-width:1250px;margin:auto}
+.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 8px #0000000d;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #e8edf2}
+th{background:#f0f3f7}
+.btn{display:inline-block;padding:9px 13px;border-radius:6px;text-decoration:none;color:white;background:#1769aa}
+.btn-secondary{background:#526579}
+input,select{padding:10px;border:1px solid #ccd5df;border-radius:5px}
+.actif{color:#16834a;font-weight:bold}
+.inactif{color:#bd4242;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Gestion des secteurs et des zones</h1>
+<p>Répartition géographique des techniciens de SMART PLANNING BHP</p>
+<div class="card">
+<form method="get" style="margin-bottom:20px">
+<label for="planificatrice">Filtrer par planificatrice : </label>
+<select name="planificatrice" id="planificatrice">
+<option value="">Toutes les planificatrices</option>
+{% for p in planificatrices %}
+<option value="{{ p.id }}" {% if planificatrice_selectionnee == p.id|stringformat:"s" %}selected{% endif %}>{{ p.get_full_name|default:p.username }}</option>
+{% endfor %}
+</select>
+<button class="btn" type="submit">Filtrer</button>
+<a class="btn btn-secondary" href="{% url 'admin_secteurs_zones' %}">Réinitialiser</a>
+</form>
+<h3>Techniciens ({{ techniciens|length }})</h3>
+<table>
+<thead>
+<tr><th>Technicien</th><th>Planificatrice</th><th>Départements</th><th>Secteurs / communes</th><th>Statut</th><th>Action</th></tr>
+</thead>
+<tbody>
+{% for t in techniciens %}
+<tr>
+<td><strong>{{ t.nom }}</strong></td>
+<td>{{ t.planificatrice.get_full_name|default:t.planificatrice.username|default:"Non attribuée" }}</td>
+<td>{{ t.departements|default:"-" }}</td>
+<td>{{ t.secteurs|default:"-"|linebreaksbr }}</td>
+<td>{% if t.actif %}<span class="actif">Actif</span>{% else %}<span class="inactif">Inactif</span>{% endif %}</td>
+<td><a class="btn" href="{% url 'modifier_technicien' t.pk %}">Modifier</a></td>
+</tr>
+{% empty %}
+<tr><td colspan="6">Aucun technicien trouvé.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p style="margin-top:20px"><a class="btn btn-secondary" href="{% url 'home' %}">Retour au tableau de bord</a></p>
+</div>
+</body>
+</html>

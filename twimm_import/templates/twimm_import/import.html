@@ -1,0 +1,383 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Twimm - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+
+    <style>
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        .interventions-table {
+            width: 100%;
+            min-width: 1500px;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .interventions-table th {
+            background: #f3f5f9;
+            padding: 12px;
+            text-align: left;
+            white-space: nowrap;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .interventions-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+        .interventions-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge-vacant {
+            background: #dcfce7;
+            color: #166534;
+            padding: 5px 9px;
+            border-radius: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .badge-non-vacant {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 5px 9px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        .table-count {
+            color: #64748b;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .phone-cell {
+            min-width: 145px;
+        }
+
+        .phone-number {
+            display: inline-block;
+            padding: 6px 9px;
+            background: #eaf2ff;
+            color: #174ea6;
+            border: 1px solid #c9dcff;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .phone-missing {
+            display: inline-block;
+            padding: 6px 9px;
+            background: #fff3e0;
+            color: #a65300;
+            border: 1px solid #ffd29b;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .confirmation-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+        }
+
+        .confirmation-button {
+            background: #16a34a;
+            color: white;
+            padding: 13px 22px;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .confirmation-button:hover {
+            background: #15803d;
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="/">Tableau de bord</a>
+            <a href="/import-twimm/" class="active">Import Twimm</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+
+        <header class="header">
+            <div>
+                <h1>Importation Twimm</h1>
+                <p class="subtitle">Importer et analyser les bons d'intervention</p>
+            </div>
+            <div class="profile">Administration</div>
+        </header>
+
+        <section class="content-box">
+
+            <h2>Sélectionner un fichier</h2>
+            <p>Formats acceptés : Excel (.xlsx) et CSV (.csv).</p>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div style="margin:25px 0;">
+                    {{ form.fichier.label_tag }}
+                    <br><br>
+                    {{ form.fichier }}
+                    <br>
+                    <small>{{ form.fichier.help_text }}</small>
+                    {{ form.fichier.errors }}
+                </div>
+
+                <button type="submit"
+                    style="background:#2563eb;color:white;padding:12px 22px;border:0;border-radius:7px;cursor:pointer;">
+                    Analyser le fichier
+                </button>
+            </form>
+
+            {% if erreur %}
+                <p style="color:red;margin-top:20px;">
+                    {{ erreur }}
+                </p>
+            {% endif %}
+
+            {% if message_succes %}
+                <p style="color:green;margin-top:20px;font-weight:bold;">
+                    {{ message_succes }}
+                </p>
+            {% endif %}
+
+        </section>
+
+        {% if resultat %}
+
+        <section class="content-box" style="margin-top:25px;">
+
+            <h2>Résultat de l'analyse</h2>
+
+            <div class="cards" style="margin-top:20px;">
+
+                <div class="card">
+                    <p>Total des BI détectés</p>
+                    <h2>{{ resultat.total }}</h2>
+                </div>
+
+                <div class="card">
+                    <p>Logements vacants</p>
+                    <h2>{{ resultat.vacants }}</h2>
+                </div>
+
+                <div class="card">
+                    <p>Logements non vacants</p>
+                    <h2>{{ resultat.non_vacants }}</h2>
+                </div>
+
+                <div class="card">
+                    <p>BI bloqués</p>
+                    <h2>{{ resultat.bloques }}</h2>
+                </div>
+
+                <div class="card">
+                    <p>BI non planifiés</p>
+                    <h2>{{ resultat.non_planifies }}</h2>
+                </div>
+
+            </div>
+
+            <p style="margin-top:20px;">
+                Fichier : {{ resultat.nom }}
+            </p>
+
+            <p>
+                Nombre de lignes détectées : {{ resultat.total }}
+            </p>
+
+            <h3 style="margin-top:25px;">Liste des BI bloqués</h3>
+
+            {% if resultat.bi_bloques %}
+
+                <div class="table-container">
+                    <table class="interventions-table" style="min-width:700px;">
+
+                        <thead>
+                            <tr>
+                                <th>N° Twimm</th>
+                                <th>Type</th>
+                                <th>Statut</th>
+                                <th>Ville</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for bi in resultat.bi_bloques %}
+                                <tr>
+                                    <td>{{ bi.numero }}</td>
+                                    <td>{{ bi.type }}</td>
+                                    <td>{{ bi.statut }}</td>
+                                    <td>{{ bi.ville }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+            {% else %}
+
+                <p style="margin-top:12px;">
+                    Aucun BI bloqué détecté dans ce fichier.
+                </p>
+
+            {% endif %}
+
+            <!-- Confirmation de l'enregistrement -->
+
+            <div class="confirmation-box">
+
+                <h3>Confirmation de l'importation</h3>
+
+                <p>
+                    {{ resultat.a_confirmer }} BI sont prêts à être enregistrés
+                    dans la base de données.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="confirmer">
+
+                    <button type="submit" class="confirmation-button">
+                        Confirmer et enregistrer les BI
+                    </button>
+                </form>
+
+            </div>
+
+            <h3 style="margin-top:30px;">
+                Tableau complet des interventions
+            </h3>
+
+            <p class="table-count">
+                {{ resultat.total }} interventions détectées dans le fichier.
+            </p>
+
+            <div class="table-container">
+
+                <table class="interventions-table">
+
+                    <thead>
+                        <tr>
+                            <th>N° Twimm</th>
+                            <th>Date de création</th>
+                            <th>Type d'intervention</th>
+                            <th>Client</th>
+                            <th>Adresse</th>
+                            <th>Code postal</th>
+                            <th>Ville</th>
+                            <th>Téléphone gardien</th>
+                            <th>Téléphone locataire</th>
+                            <th>Contraintes</th>
+                            <th>Durée prévue</th>
+                            <th>Statut</th>
+                            <th>Classification</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for bi in resultat.tableau_interventions %}
+
+                        <tr>
+                            <td>{{ bi.numero }}</td>
+                            <td>{{ bi.date_creation }}</td>
+                            <td>{{ bi.type }}</td>
+                            <td>{{ bi.client|linebreaksbr }}</td>
+                            <td>{{ bi.adresse }}</td>
+                            <td>{{ bi.code_postal }}</td>
+                            <td>{{ bi.ville }}</td>
+
+                            <td class="phone-cell">
+                                {% if bi.telephone_gardien %}
+                                    <span class="phone-number">
+                                        {{ bi.telephone_gardien }}
+                                    </span>
+                                {% else %}
+                                    <span class="phone-missing">
+                                        Téléphone manquant
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="phone-cell">
+                                {% if bi.telephone_locataire %}
+                                    <span class="phone-number">
+                                        {{ bi.telephone_locataire }}
+                                    </span>
+                                {% else %}
+                                    <span class="phone-missing">
+                                        Téléphone manquant
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ bi.contraintes|linebreaksbr }}</td>
+                            <td>{{ bi.duree }}</td>
+                            <td>{{ bi.statut }}</td>
+
+                            <td>
+                                {% if bi.classification == 'VACANT' %}
+                                    <span class="badge-vacant">VACANT</span>
+                                {% else %}
+                                    <span class="badge-non-vacant">NON VACANT</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="13">
+                                Aucune intervention trouvée.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+</div>
+</body>
+</html>

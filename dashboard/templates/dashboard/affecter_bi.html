@@ -1,0 +1,223 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affecter une BI - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <style>
+        .form-container {
+            max-width: 850px;
+            margin: 35px auto;
+            padding: 30px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            font-weight: bold;
+            color: #344054;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .btn-primary {
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 7px;
+            background: #263b80;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 7px;
+            background: #eef2f6;
+            color: #344054;
+            text-decoration: none;
+        }
+        .errorlist, .form-errors {
+            color: #b42318;
+        }
+        .notice {
+            padding: 15px;
+            margin-bottom: 20px;
+            background: #fff7df;
+            border-radius: 7px;
+            color: #805b00;
+        }
+        @media(max-width: 650px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-container { margin: 15px; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}" class="active">Planning</a>
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import Twimm</a>
+            <a href="#">Planificatrices</a>
+            <a href="{% url 'liste_techniciens' %}">Techniciens</a>
+            <a href="#">Secteurs et zones</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="form-container">
+            <a href="{% url 'planning' %}" class="back-link">
+                ← Retour au planning
+            </a>
+
+            <h1>Affecter une BI</h1>
+            <p>Préparer une proposition d'intervention pour un technicien.</p>
+
+            <div class="notice">
+                La proposition sera enregistrée avec le statut PROPOSÉ.
+                Elle ne confirme pas automatiquement le rendez-vous du locataire.
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    {{ form.planificatrice.label_tag }}
+                    {{ form.planificatrice }}
+                    {{ form.planificatrice.errors }}
+                </div>
+
+                <div class="form-group">
+                    {{ form.technicien.label_tag }}
+                    <select name="technicien" id="id_technicien" class="form-control" required>
+                        <option value="">-- Choisir un technicien --</option>
+                        {% for tech in form.technicien.field.queryset %}
+                        <option value="{{ tech.pk }}"
+                                data-planificatrice="{{ tech.planificatrice_id|default:'' }}"
+                                {% if form.technicien.value|stringformat:"s" == tech.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ tech.nom }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {{ form.technicien.errors }}
+                </div>
+
+                <div class="form-group">
+                    {{ form.intervention.label_tag }}
+                    {{ form.intervention }}
+                    {{ form.intervention.errors }}
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        {{ form.date_prevue.label_tag }}
+                        {{ form.date_prevue }}
+                        {{ form.date_prevue.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form.heure_debut.label_tag }}
+                        {{ form.heure_debut }}
+                        {{ form.heure_debut.errors }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    {{ form.numero_passage.label_tag }}
+                    {{ form.numero_passage }}
+                    {{ form.numero_passage.errors }}
+                </div>
+
+                <div class="form-group">
+                    {{ form.commentaire.label_tag }}
+                    {{ form.commentaire }}
+                    {{ form.commentaire.errors }}
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    Enregistrer la proposition
+                </button>
+
+                <a href="{% url 'planning' %}" class="btn-secondary">
+                    Annuler
+                </a>
+            </form>
+        </div>
+    </main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const planificatrice = document.getElementById("id_planificatrice");
+    const technicien = document.getElementById("id_technicien");
+
+    function filtrerTechniciens() {
+        const responsable = planificatrice.value;
+        const options = technicien.querySelectorAll("option");
+        let selectionDisponible = false;
+
+        options.forEach(function(option) {
+            if (!option.value) {
+                option.hidden = false;
+                return;
+            }
+
+            const correspond =
+                !responsable ||
+                option.dataset.planificatrice === responsable;
+
+            option.hidden = !correspond;
+
+            if (option.value === technicien.value && correspond) {
+                selectionDisponible = true;
+            }
+        });
+
+        if (!selectionDisponible) {
+            technicien.value = "";
+        }
+    }
+
+    planificatrice.addEventListener("change", filtrerTechniciens);
+    filtrerTechniciens();
+});
+</script>
+\n</body>
+</html>

@@ -1,0 +1,442 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique des imports - SMART PLANNING BHP</title>
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+    <style>
+        body {
+            background: #f4f6fa;
+            color: #1f2937;
+        }
+
+        .history-container {
+            padding: 25px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .history-header h1 {
+            margin: 0 0 8px;
+            color: #1e293b;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .back-link {
+            color: #263b80;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.03);
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0 0 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+            margin: 0;
+            color: #263b80;
+        }
+
+        .history-panel {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.03);
+        }
+
+        .history-panel h2 {
+            margin-top: 0;
+            font-size: 18px;
+        }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex: 1;
+            min-width: 170px;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #344054;
+        }
+
+        .filter-group input {
+            padding: 11px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-filter {
+            padding: 11px 18px;
+            background: #263b80;
+            color: white;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-reset {
+            padding: 11px 15px;
+            color: #475569;
+            text-decoration: none;
+            background: #eef2f6;
+            border-radius: 7px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .history-table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf0f3;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .history-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .history-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .filename {
+            font-weight: 600;
+            color: #263b80;
+            overflow-wrap: anywhere;
+        }
+
+        .number {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 35px 15px;
+            color: #64748b;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .pagination-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pagination-links a,
+        .pagination-links span {
+            padding: 9px 13px;
+            border-radius: 7px;
+            background: #eef2ff;
+            color: #263b80;
+            text-decoration: none;
+        }
+
+        .pagination-links .current {
+            background: #263b80;
+            color: white;
+        }
+
+        @media(max-width: 700px) {
+            .history-container {
+                padding: 12px;
+            }
+
+            .history-panel {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">SMART <span>PLANNING</span></div>
+
+        <nav class="menu">
+            <p class="menu-title">Général</p>
+            <a href="{% url 'home' %}">Tableau de bord</a>
+            <a href="{% url 'liste_interventions' %}">Interventions BI</a>
+            <a href="{% url 'planning' %}">Planning hebdomadaire</a>
+            <a href="{% url 'moteur_automatique' %}">Préplanification automatique</a>
+
+            <p class="menu-title">Organisation</p>
+            <a href="{% url 'import_twimm' %}">Import TWIMM</a>
+            <a href="#">Planificatrices</a>
+            <a href="{% url 'liste_techniciens' %}">Techniciens</a>
+            <a href="#">Secteurs et zones</a>
+
+            <p class="menu-title">Suivi</p>
+            <a href="#">Statistiques</a>
+            <a href="{% url 'admin_historique_imports' %}" class="active">Historique des imports</a>
+            <a href="#">Paramètres</a>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="history-container">
+
+            <div class="history-header">
+                <div>
+                    <h1>Historique des imports TWIMM</h1>
+                    <p class="subtitle">
+                        Suivez les fichiers importés et les interventions intégrées dans SMART PLANNING BHP.
+                    </p>
+                </div>
+
+                <a href="{% url 'home' %}" class="back-link">
+                    ← Retour au tableau de bord
+                </a>
+            </div>
+
+            <section class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Nombre d'imports</p>
+                    <h2>{{ nombre_imports }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total des lignes reçues</p>
+                    <h2>{{ statistiques.total_lignes }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Nouvelles BI</p>
+                    <h2>{{ statistiques.nouveaux_bi }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>BI mises à jour</p>
+                    <h2>{{ statistiques.bi_mis_a_jour }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Doublons détectés</p>
+                    <h2>{{ statistiques.doublons }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Erreurs enregistrées</p>
+                    <h2>{{ statistiques.erreurs }}</h2>
+                </div>
+
+            </section>
+
+            <section class="history-panel">
+                <h2>Rechercher un import</h2>
+
+                <form method="get" class="filters">
+
+                    <div class="filter-group">
+                        <label for="q">Nom du fichier</label>
+                        <input
+                            type="text"
+                            id="q"
+                            name="q"
+                            value="{{ recherche }}"
+                            placeholder="Rechercher un fichier..."
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="date_debut">Date de début</label>
+                        <input
+                            type="date"
+                            id="date_debut"
+                            name="date_debut"
+                            value="{{ date_debut }}"
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="date_fin">Date de fin</label>
+                        <input
+                            type="date"
+                            id="date_fin"
+                            name="date_fin"
+                            value="{{ date_fin }}"
+                        >
+                    </div>
+
+                    <button type="submit" class="btn-filter">
+                        Rechercher
+                    </button>
+
+                    <a href="{% url 'admin_historique_imports' %}" class="btn-reset">
+                        Réinitialiser
+                    </a>
+
+                </form>
+            </section>
+
+            <section class="history-panel">
+
+                <h2>Fichiers importés</h2>
+
+                <div class="table-wrapper">
+                    <table class="history-table">
+
+                        <thead>
+                            <tr>
+                                <th>Nom du fichier</th>
+                                <th>Date d'import</th>
+                                <th>Lignes reçues</th>
+                                <th>Nouvelles BI</th>
+                                <th>BI mises à jour</th>
+                                <th>Doublons</th>
+                                <th>Erreurs</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for import_obj in imports %}
+                            <tr>
+                                <td class="filename">
+                                    {{ import_obj.filename }}
+                                </td>
+
+                                <td>
+                                    {{ import_obj.imported_at|date:"d/m/Y H:i" }}
+                                </td>
+
+                                <td class="number">
+                                    {{ import_obj.total_rows }}
+                                </td>
+
+                                <td>{{ import_obj.new_rows }}</td>
+
+                                <td>{{ import_obj.updated_rows }}</td>
+
+                                <td>{{ import_obj.duplicate_rows }}</td>
+
+                                <td>{{ import_obj.error_rows }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="empty-message">
+                                    Aucun import trouvé pour les critères sélectionnés.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+                {% if page_obj.paginator.num_pages > 1 %}
+                <div class="pagination">
+
+                    <span>
+                        Page {{ page_obj.number }}
+                        sur {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    <div class="pagination-links">
+
+                        {% if page_obj.has_previous %}
+                        <a href="?q={{ recherche|urlencode }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}&page=1">
+                            Première
+                        </a>
+                        <a href="?q={{ recherche|urlencode }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}&page={{ page_obj.previous_page_number }}">
+                            ← Précédente
+                        </a>
+                        {% endif %}
+
+                        <span class="current">
+                            {{ page_obj.number }}
+                        </span>
+
+                        {% if page_obj.has_next %}
+                        <a href="?q={{ recherche|urlencode }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}&page={{ page_obj.next_page_number }}">
+                            Suivante →
+                        </a>
+                        <a href="?q={{ recherche|urlencode }}&date_debut={{ date_debut }}&date_fin={{ date_fin }}&page={{ page_obj.paginator.num_pages }}">
+                            Dernière
+                        </a>
+                        {% endif %}
+
+                    </div>
+                </div>
+                {% endif %}
+
+            </section>
+
+        </div>
+    </main>
+
+</div>
+
+</body>
+</html>

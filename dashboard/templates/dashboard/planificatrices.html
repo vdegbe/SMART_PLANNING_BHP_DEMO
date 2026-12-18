@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificatrices - SMART PLANNING BHP</title>
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0;padding:30px;color:#263445}
+.container{max-width:1100px;margin:auto}
+.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 8px #0000000d;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:14px;text-align:left;border-bottom:1px solid #e8edf2}
+th{background:#f0f3f7}
+.btn{display:inline-block;padding:10px 15px;border-radius:6px;text-decoration:none;color:white;background:#1769aa}
+.btn-secondary{background:#526579}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Gestion des planificatrices</h1>
+<p>Responsables des équipes SMART PLANNING BHP</p>
+<div class="card">
+<h3>Liste des planificatrices ({{ planificatrices|length }})</h3>
+<table>
+<thead><tr><th>Nom</th><th>Identifiant</th><th>Techniciens associés</th><th>Action</th></tr></thead>
+<tbody>
+{% for p in planificatrices %}
+<tr>
+<td><strong>{{ p.get_full_name|default:p.username }}</strong></td>
+<td>{{ p.username }}</td>
+<td>{{ p.nombre_techniciens }}</td>
+<td><a class="btn" href="{% url 'admin_secteurs_zones' %}?planificatrice={{ p.id }}">Voir son équipe</a></td>
+</tr>
+{% empty %}
+<tr><td colspan="4">Aucune planificatrice trouvée dans le groupe Django « Planificatrices ».</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p style="margin-top:20px"><a class="btn btn-secondary" href="{% url 'home' %}">Retour au tableau de bord</a></p>
+</div>
+</body>
+</html>
