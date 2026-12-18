@@ -87,6 +87,18 @@ class Command(BaseCommand):
             if not technician.actif:
                 technician.actif = True
                 changed.append("actif")
+
+            # The automatic pre-planner currently reads these technician
+            # text fields for department/sector eligibility.
+            departments = "94, 95, 93, 92, 77, 78"
+            sectors = "94, 95, 93, 92, 78, 77 NORD, 77 SUD"
+            if technician.departements != departments:
+                technician.departements = departments
+                changed.append("departements")
+            if technician.secteurs != sectors:
+                technician.secteurs = sectors
+                changed.append("secteurs")
+
             if changed:
                 technician.save(update_fields=changed)
 
