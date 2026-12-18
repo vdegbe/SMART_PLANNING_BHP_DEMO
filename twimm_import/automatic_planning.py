@@ -229,12 +229,24 @@ def generer_propositions(interventions, techniciens, date_debut, horizon_jours=2
                 continue
 
         candidates = [t for t in technicians if _secteur_compatible(t, bi)]
+        secteur_a_verifier = False
+        motif_verification_secteur = ''
         if not candidates:
-            reason = 'Aucun technicien dont le secteur déclaré correspond clairement à cette adresse. Vérification manuelle nécessaire.'
+            # Aucun secteur déclaré ne correspond : on répartit tout de même la BI
+            # entre les techniciens de l'équipe, avec une alerte explicite.
+            # Cela ne vaut jamais validation géographique.
+            candidates = list(technicians)
+            secteur_a_verifier = True
             if _departement_du_bi(bi) == '77' and _zone_77(bi) == 'INCONNU':
-                reason = 'Commune du 77 non classée Nord/Sud : affectation manuelle requise pour éviter une mauvaise sectorisation.'
-            skipped.append((bi, reason))
-            continue
+                motif_verification_secteur = (
+                    'COMMUNE DU 77 NON CLASSÉE NORD/SUD : vérifier et confirmer '
+                    'le secteur avant validation.'
+                )
+            else:
+                motif_verification_secteur = (
+                    'SECTEUR NON CONFIRMÉ : vérifier que l’adresse appartient '
+                    'bien au secteur du technicien avant validation.'
+                )
 
         placed = False
         for day_offset in range(horizon_jours + 1):
@@ -276,6 +288,7 @@ def generer_propositions(interventions, techniciens, date_debut, horizon_jours=2
                             commentaire=(
                                 'Proposition automatique à vérifier par la planificatrice. '
                                 'Proximité estimée par commune/code postal, sans calcul de trajet routier. '
+                                + (motif_verification_secteur + ' ' if secteur_a_verifier else '')
                                 + ('Durée proposée par règle métier : 30 minutes ; modifiable par la planificatrice. ' if duree_proposee_par_regle else '')
                                 + 'Validation humaine obligatoire.'
                             ),
@@ -293,9 +306,12 @@ def generer_propositions(interventions, techniciens, date_debut, horizon_jours=2
                                 'methode_proximite': 'commune_code_postal_indicatif',
                                 'duree_minutes': int(duration.total_seconds() // 60),
                                 'duree_proposee_par_regle': duree_proposee_par_regle,
+                                'secteur_a_verifier': secteur_a_verifier,
+                                'motif_verification_secteur': motif_verification_secteur,
                             },
                             details=(
                                 'Créé par le moteur de préplanification. Proximité indicative commune/code postal. '
+                                + (motif_verification_secteur + ' ' if secteur_a_verifier else '')
                                 + ('Durée de 30 minutes proposée automatiquement selon la règle métier BHP ; donnée Twimm originale non modifiée. ' if duree_proposee_par_regle else '')
                                 + 'Validation humaine obligatoire.'
                             ),
